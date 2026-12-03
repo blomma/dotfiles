@@ -13,3 +13,4 @@
 .config/tmux
 .config/urlscan
 .config/hermes
+.config/maildir-rank-addr

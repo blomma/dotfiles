@@ -1,0 +1,44 @@
+# maildir-rank-addr: ranked address book built from local mail, used by aerc's
+# address-book-cmd for completion.
+#
+# On macOS the tool only looks for its config in ~/Library/Application Support
+# (Go's os.UserConfigDir ignores XDG_CONFIG_HOME there) and the current
+# directory, so this file must be passed explicitly with --config.
+#
+# Your own sending addresses are deliberately not listed here, because this
+# repository is public. They live in addresses.local next to this file
+# (gitignored, one regex per line) and are passed with --addresses:
+#
+#   maildir-rank-addr --config ~/.config/maildir-rank-addr/config \
+#       --addresses "$(grep -v -e '^#' -e '^$' \
+#           ~/.config/maildir-rank-addr/addresses.local | paste -sd, -)"
+#
+# Without them, everything is ranked as if you had sent it yourself.
+
+# Folders to scan. Spam, Trash and Drafts are left out on purpose; add any new
+# folder that holds real correspondence.
+maildir = [
+    "~/.mail/blomma/Inbox",
+    "~/.mail/blomma/Archive",
+    "~/.mail/blomma/Sent",
+    "~/.mail/blomma/Gmail",
+    "~/.mail/blomma/Support",
+]
+
+# Same as the macOS default; spelled out because aerc.conf reads this path.
+outputpath = "~/Library/Caches/maildir-rank-addr/addressbook.tsv"
+
+# aerc uses the first two columns (address, name). The third is the name with
+# diacritics stripped, so typing "enstrom" also finds "Enström".
+template = "{{.Address}}\t{{.Name}}\t{{.NormalizedName}}"
+
+# Regexes matched (unanchored) against the lowercased address. "noreply" and
+# similar local parts are already filtered by the tool itself.
+filters = [
+    '^(mailer-daemon|postmaster)@',
+    # Broken headers like <'someone@example.com'> parse as a distinct address
+    # with the quotes included, showing up as an undeliverable duplicate.
+    "^'|'$",
+    # Substack's single-use reply addresses, one per post.
+    '^reply\+[^@]*@mg[0-9]*\.substack\.com$',
+]
