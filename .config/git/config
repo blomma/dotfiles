@@ -3,14 +3,12 @@
 [alias]
     code-changes = "!git log --format=format: --name-only | egrep -v '^$' | sort | uniq -c | sort -rg | head -10"
     ai = add --interactive
-    alias = "!git config -l | grep alias | cut -c 7-"
+    alias = "!git config --get-regexp '^alias[.]' | cut -c 7-"
     b = branch
     co = checkout
     commend = commit --amend --no-edit
     conflicts = diff --name-only --diff-filter=U
-    dh = diff --histogram
-	dsf = "!f() { git diff --histogram \"$@\"; }; f"
-    dsfb = "!f() { [ -z \"$GIT_PREFIX\" ] || cd \"$GIT_PREFIX\" && git diff --histogram \"$@\" $(git merge-base --fork-point main); }; f"
+    dsfb = "!f() { [ -z \"$GIT_PREFIX\" ] || cd \"$GIT_PREFIX\" && git diff \"$@\" $(git merge-base --fork-point main); }; f"
     it = "!f() { git init && git commit -m root --allow-empty; }; f"
     l = log --pretty=format:"%C(yellow)%h\\ %C(green)%ad\\ %C(reset)%s%C(blue)\\ [%cn]" --decorate --date=short --graph
     ll = log --graph --pretty=format:'commit: %C(bold red)%h%Creset %C(red)<%H>%Creset %C(bold magenta)%d %Creset%ndate: %C(bold yellow)%cd %Creset%C(yellow)%cr%Creset%nauthor: %C(bold blue)%an%Creset %C(blue)<%ae>%Creset%n%C(cyan)%s%n%Creset'
@@ -19,39 +17,31 @@
     pud = push origin --delete
     puf = push --force-with-lease
     raib = "!f() { git rebase -i $(git merge-base --fork-point $1); }; f"
-    rem="!git config -l | grep remote.*url | tail -n +2"
+    rem = remote -v
     rp = rebase --rebase-merges
     st = status -s --branch
 
-	lg = lg1
+    lg = lg1
     lg1 = lg1-specific --all --simplify-by-decoration
     lg2 = lg2-specific --all --simplify-by-decoration
     lg3 = lg3-specific --all --simplify-by-decoration
 
     lg1-specific = log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(auto)%d%C(reset)'
     lg2-specific = log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold cyan)%aD%C(reset) %C(bold green)(%ar)%C(reset)%C(auto)%d%C(reset)%n''          %C(white)%s%C(reset) %C(dim white)- %an%C(reset)'
-    lg3-specific = log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold cyan)%aD%C(reset) %C(bold green)(%ar)%C(reset) %C(bold cyan)(committed: %cD)%C(reset) %C(auto)%d%C(reset)%n''         %C(white)%s%C(reset)%n''          %C(dim white)- %an <%ae> %C(reset) %C(dim white)(committer: %cn <%ce>)%C(reset)' 
+    lg3-specific = log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold cyan)%aD%C(reset) %C(bold green)(%ar)%C(reset) %C(bold cyan)(committed: %cD)%C(reset) %C(auto)%d%C(reset)%n''         %C(white)%s%C(reset)%n''          %C(dim white)- %an <%ae> %C(reset) %C(dim white)(committer: %cn <%ce>)%C(reset)'
     sweep = "!f() { git branch -d \"$1\" 2>/dev/null; git push origin --delete \"$1\"; }; f"
 
 [push]
-    default = simple
-
-[color]
-    branch = auto
-    diff = auto
-    grep = auto
-    interactive = auto
-    showBranch = auto
-    status = auto
-    ui = true
+    autoSetupRemote = true
+    followTags = true
 
 [core]
     editor = "'nvim' +startinsert"
-    whitespace = blank-at-eol,space-before-tab,blank-at-eof,cr-at-eol
+    whitespace = cr-at-eol
 
 [diff]
     colorMoved = default
-    compactionHeuristic = true
+    colorMovedWS = allow-indentation-change
     submodule = log
     algorithm = histogram
 
@@ -61,19 +51,35 @@
 [submodule]
     recurse = true
 
-[log]
-    decorate = true
-
 [commit]
     template = ~/.config/git/commit-message
+
+[merge]
+    conflictStyle = zdiff3
+    tool = nvimdiff
 
 [mergetool]
     keepBackup = false
 
-[protocol]
-    version = 2
+[rerere]
+    enabled = true
+
+[rebase]
+    autoStash = true
+    autoSquash = true
+    updateRefs = true
+
+[branch]
+    sort = -committerdate
+
+[tag]
+    sort = version:refname
+
+[help]
+    autocorrect = prompt
 
 [fetch]
+    prune = true
     pruneTags = true
 
 [pull]
