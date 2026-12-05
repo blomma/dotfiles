@@ -381,6 +381,23 @@ Keys fall back to their usual behavior when no completion/snippet action applies
 | `q`                            | Close Neogit                                               |
 | `?`                            | Show the popup/action menu                                 |
 
+### Log view
+
+From the status tab, press `l`, then `l` (current branch), `h` (HEAD), `L` (local branches), `b` (all branches) or `a` (all references).
+The log stops at 256 commits; press `-n` in the popup first to change the limit, or `+` in the log view to load more.
+
+| Keys                        | Action                                                            |
+| --------------------------- | ----------------------------------------------------------------- |
+| `Enter` / `Shift+Enter`     | Open / peek at the commit under the cursor                        |
+| `Ctrl+j` / `Ctrl+k`         | Next / previous commit, updating an open commit view              |
+| `öc` / `äc`                 | Open the commit, or scroll it up / down if it's open              |
+| `j` / `k`                   | Next / previous commit                                            |
+| `Tab`                       | Expand/collapse the commit's details                              |
+| `+`                         | Load more commits                                                 |
+| `Y` / `o`                   | Copy the commit hash / open the commit in a browser               |
+| `d` / `A` / `v` / `X` / `r` | Diff / cherry-pick / revert / reset / rebase popup for the commit |
+| `q` / `Esc`                 | Close the log view                                                |
+
 ### Commit and rebase editors
 
 | Keys                        | Context / mode            | Action                                          |
