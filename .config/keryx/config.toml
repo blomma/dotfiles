@@ -1,0 +1,72 @@
+local_root = "~/.mail/blomma"
+default = "Inbox"
+folders_sort = ["Inbox", "Sent", "Archive", "Drafts", "Spam", "Trash"]
+
+# The order every folder lists its messages in, written as aerc's sort is:
+# criteria separated by spaces, each deciding what the ones before it leave tied,
+# each from smallest to largest (oldest first, A to Z) unless -r before it reverses
+# it. The criteria: date, flagged, from, read and subject.
+# "-r flagged -r date" lists flagged mail first, each part newest first. A "sort"
+# key sorts the folder shown otherwise. --sort CRITERIA replaces it.
+sort = "flagged -r date"
+
+# Mark a message read when the pane shows it, as aerc's auto-mark-read does.
+# --auto-mark-read or --no-auto-mark-read replaces it.
+auto_mark_read = true
+
+# Show folders as threads, each reply below what it replies to, as aerc's
+# threading-enabled does. A toggle-threads key (T) shows the folder shown
+# otherwise. --threading or --no-threading replaces it.
+threading = true
+
+[drawer]
+visible = false      # shown at startup
+position = "left"   # left, right, top or bottom
+
+[keybinds]
+# Moving through the list, the open message, or the drawer.
+j = "next"
+"<Down>" = "next"
+"<C-n>" = "next"
+k = "prev"
+"<Up>" = "prev"
+"<C-p>" = "prev"
+h = "left"
+"<Left>" = "left"
+l = "right"
+"<Right>" = "right"
+g = "first"
+"<Home>" = "first"
+G = "last"
+"<End>" = "last"
+"<Space>" = "page-down"
+"<PgDn>" = "page-down"
+"<C-f>" = "page-down"
+b = "page-up"
+"<PgUp>" = "page-up"
+"<C-b>" = "page-up"
+"<C-d>" = "half-page-down"
+"<C-u>" = "half-page-up"
+J = "line-down"
+K = "line-up"
+"<Enter>" = "open"
+"<Esc>" = "close"
+"<Tab>" = "focus-drawer"
+m = "toggle-drawer"
+q = "quit"
+"<C-l>" = "redraw"
+# Showing the folder as threads, or as a list; and folding a message in a list of
+# threads, hiding the replies below it, or unfolding it again.
+T = "toggle-threads"
+z = "toggle-fold"
+# Changing mail. read, unread, flag and unflag set or clear a flag outright, and
+# toggle it with -t after them.
+u = "read -t"
+t = "flag -t"
+# "move FOLDER" moves to a folder, by its path below local_root or its name;
+# "move" alone picks the folder in the drawer.
+d = "move Trash"
+a = "move Archive"
+M = "move"
+# s = "sort -r flagged -r date"
+# S = "sort"

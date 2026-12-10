@@ -6,11 +6,10 @@
 .config/git
 .config/gitui
 .config/mc
-.config/msmtp
 .config/nvim
-.config/resticprofile
 .config/starship
 .config/tmux
 .config/urlscan
 .config/hermes
 .config/maildir-rank-addr
+.config/keryx
