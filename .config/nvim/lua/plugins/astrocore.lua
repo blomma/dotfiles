@@ -180,13 +180,10 @@ return {
             diagnostics = { virtual_text = false, virtual_lines = false }, -- diagnostic settings on startup
         },
         -- Diagnostics configuration (for vim.diagnostics.config({...})) when diagnostics are on
+        -- Inline display is handled by tiny-inline-diagnostic.nvim
         diagnostics = {
             virtual_text = false,
             underline = true,
-            virtual_lines = {
-                --  Only show virtual line diagnostics for the current cursor line
-                current_line = true,
-            },
         },
         -- vim options can be configured here
         options = {

@@ -5,7 +5,7 @@ local function selene_configured(path)
     ) > 0
 end
 
-local is_aarch64 = vim.loop.os_uname().machine == "aarch64"
+local is_aarch64 = vim.uv.os_uname().machine == "aarch64"
 
 return {
     {
