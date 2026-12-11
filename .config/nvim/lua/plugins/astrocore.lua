@@ -177,12 +177,18 @@ return {
         -- Configure core features of AstroNvim
         features = {
             large_buf = { size = 1024 * 256, lines = 10000 }, -- set global limits for large files for disabling features like treesitter
-            diagnostics = { virtual_text = false, virtual_lines = false }, -- diagnostic settings on startup
+            diagnostics = { virtual_text = false, virtual_lines = true }, -- diagnostic settings on startup
         },
         -- Diagnostics configuration (for vim.diagnostics.config({...})) when diagnostics are on
-        -- Inline display is handled by tiny-inline-diagnostic.nvim
         diagnostics = {
             virtual_text = false,
+            -- Full messages below the cursor line only (<Leader>uV toggles).
+            -- Shown on CursorHold, so they follow 'updatetime'. Wrapped, since
+            -- 'wrap' is off and the default would scroll them off screen.
+            virtual_lines = { current_line = true, overflow = "wrap" },
+            -- AstroNvim opens a diagnostic float after ]d/]e/]w jumps, which
+            -- repeats what the virtual lines show. `gl` still opens it.
+            jump = { on_jump = false },
             underline = true,
         },
         -- vim options can be configured here
@@ -208,6 +214,28 @@ return {
         mappings = {
             -- first key is the mode
             n = vim.tbl_extend("force", bracket_mappings.n, {
+                -- Nvim 0.13 clears multicursors (`Q`, `zq`) with <C-L>, which
+                -- AstroNvim maps to window navigation. <Esc> clears them
+                -- instead, and keeps its usual meaning when there are none.
+                ["<Esc>"] = {
+                    function()
+                        local ns =
+                            vim.api.nvim_create_namespace "nvim.multicursor"
+                        local cursors = vim.api.nvim_buf_get_extmarks(
+                            0,
+                            ns,
+                            0,
+                            -1,
+                            { limit = 1 }
+                        )
+                        if #cursors == 0 then return "<Esc>" end
+                        return ("<Cmd>call nvim_buf_clear_namespace(0, %d, 0, -1)<CR>"):format(
+                            ns
+                        )
+                    end,
+                    expr = true,
+                    desc = "Clear multicursors",
+                },
                 ["<Leader>k"] = {
                     function()
                         if cheatsheet then return cheatsheet:toggle() end

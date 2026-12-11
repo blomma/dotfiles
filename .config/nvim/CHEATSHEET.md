@@ -61,6 +61,14 @@ File-opening actions require a file result.
 
 `q` closes the notification-history window opened with `:lua require("snacks").notifier.show_history()`.
 
+### Messages
+
+Messages Neovim shows on its own appear briefly at the bottom right. Output of a typed `:` command stays at the bottom until the next key.
+
+| Keys | Mode | Action                                             |
+| ---- | ---- | -------------------------------------------------- |
+| `g<` | N    | Open all messages in the pager; `q` closes it      |
+
 ## Editing and windows
 
 | Keys                                                 | Mode | Action                                                     |
@@ -78,6 +86,22 @@ File-opening actions require a file result.
 | `gc`                                                 | V    | Toggle comments over the selection                         |
 | `gco` / `gcO`                                        | N    | Add a comment below / above and start typing               |
 | `gc`                                                 | O    | Comment text object, e.g. `dgc` deletes a comment block    |
+
+### Multiple cursors
+
+Edits, commands and macros made at the main cursor repeat at every extra cursor. `u` undoes them all at once.
+
+| Keys              | Mode | Action                                                                |
+| ----------------- | ---- | --------------------------------------------------------------------- |
+| `Q`               | N    | Add or remove a cursor here                                           |
+| `Q`               | V    | Add a cursor on each selected line, at the cursor column              |
+| `Ctrl+LeftMouse`  | N    | Add or remove a cursor at the click, without moving the main cursor   |
+| `zq` + motion     | N/V  | Add a cursor at each place the motion reaches, e.g. `zqw` every word  |
+| `zq*`             | N    | Add a cursor at every match of the word under the cursor              |
+| `q=`              | N    | Toggle follow mode: motions like `w` and `fx` move every cursor       |
+| `g Ctrl+a`        | N    | Insert ascending numbers 1, 2, 3, … at the cursors                    |
+| `Esc`             | N    | Clear the cursors (Neovim's `Ctrl+l` moves to the right split here)   |
+| `gQ`              | N    | Bring back the last cursors                                           |
 
 ## Text movement and selection
 
@@ -191,6 +215,7 @@ LSP actions require an attached language server supporting the action.
 | `gK`                           | N     | Signature help                                             |
 | `Ctrl+s`                       | I/S   | Signature help                                             |
 | `gl`                           | N     | Show diagnostics for the current line                      |
+| `Space`, then `uV`             | N     | Toggle diagnostic lines under the cursor line              |
 | `Ctrl+w`, then `d` or `Ctrl+d` | N     | Show the diagnostic float for the current line             |
 | `öD` / `äD`                    | N     | First / last diagnostic in this buffer                     |
 | `öc` / `äc`                    | N/V/O | Previous / next change in a diff buffer                    |

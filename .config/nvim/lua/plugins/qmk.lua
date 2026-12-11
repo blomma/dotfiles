@@ -100,16 +100,14 @@ return {
             callback = function(args)
                 local buf = args.buf
                 local file = vim.api.nvim_buf_get_name(buf)
-                
+
                 -- Prefer the specific Halcyon path over the shared Elora
                 -- suffix.
                 for i = #boards, 1, -1 do
                     local board = boards[i]
                     if
-                        vim.fn.match(
-                            file,
-                            vim.fn.glob2regpat(board.pattern)
-                        ) >= 0
+                        vim.fn.match(file, vim.fn.glob2regpat(board.pattern))
+                        >= 0
                     then
                         local qmk = require "qmk"
                         qmk.setup {
@@ -124,14 +122,12 @@ return {
                         vim.api.nvim_clear_autocmds {
                             group = "QMK",
                             event = "BufWritePre",
-                            buffer = buf,
+                            buf = buf,
                         }
                         vim.api.nvim_create_autocmd("BufWritePre", {
                             group = group,
-                            buffer = buf,
-                            callback = function()
-                                qmk.format(buf)
-                            end,
+                            buf = buf,
+                            callback = function() qmk.format(buf) end,
                         })
                         return
                     end

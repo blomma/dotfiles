@@ -1,7 +1,8 @@
 local function selene_configured(path)
+    -- follow: since Nvim 0.13 a symlinked selene.toml is type "link" otherwise.
     return #vim.fs.find(
         "selene.toml",
-        { path = path, upward = true, type = "file" }
+        { path = path, upward = true, type = "file", follow = true }
     ) > 0
 end
 
