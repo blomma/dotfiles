@@ -1,6 +1,5 @@
 local_root = "~/.mail/blomma"
-default = "Inbox"
-folders_sort = ["Inbox", "Sent", "Archive", "Drafts", "Spam", "Trash"]
+default_folder = "Inbox"
 
 # The order every folder lists its messages in, written as aerc's sort is:
 # criteria separated by spaces, each deciding what the ones before it leave tied,
@@ -22,8 +21,9 @@ threading = true
 [drawer]
 visible = false      # shown at startup
 position = "left"   # left, right, top or bottom
+order = ["Inbox", "Sent", "Archive", "Drafts", "Spam", "Trash"]
 
-[keybinds]
+[key_bindings]
 # Moving through the list, the open message, or the drawer.
 j = "next"
 "<Down>" = "next"
