@@ -65,9 +65,9 @@ File-opening actions require a file result.
 
 Messages Neovim shows on its own appear briefly at the bottom right. Output of a typed `:` command stays at the bottom until the next key.
 
-| Keys | Mode | Action                                             |
-| ---- | ---- | -------------------------------------------------- |
-| `g<` | N    | Open all messages in the pager; `q` closes it      |
+| Keys | Mode | Action                                        |
+| ---- | ---- | --------------------------------------------- |
+| `g<` | N    | Open all messages in the pager; `q` closes it |
 
 ## Editing and windows
 
@@ -91,17 +91,17 @@ Messages Neovim shows on its own appear briefly at the bottom right. Output of a
 
 Edits, commands and macros made at the main cursor repeat at every extra cursor. `u` undoes them all at once.
 
-| Keys              | Mode | Action                                                                |
-| ----------------- | ---- | --------------------------------------------------------------------- |
-| `Q`               | N    | Add or remove a cursor here                                           |
-| `Q`               | V    | Add a cursor on each selected line, at the cursor column              |
-| `Ctrl+LeftMouse`  | N    | Add or remove a cursor at the click, without moving the main cursor   |
-| `zq` + motion     | N/V  | Add a cursor at each place the motion reaches, e.g. `zqw` every word  |
-| `zq*`             | N    | Add a cursor at every match of the word under the cursor              |
-| `q=`              | N    | Toggle follow mode: motions like `w` and `fx` move every cursor       |
-| `g Ctrl+a`        | N    | Insert ascending numbers 1, 2, 3, … at the cursors                    |
-| `Esc`             | N    | Clear the cursors (Neovim's `Ctrl+l` moves to the right split here)   |
-| `gQ`              | N    | Bring back the last cursors                                           |
+| Keys             | Mode | Action                                                               |
+| ---------------- | ---- | -------------------------------------------------------------------- |
+| `Q`              | N    | Add or remove a cursor here                                          |
+| `Q`              | V    | Add a cursor on each selected line, at the cursor column             |
+| `Ctrl+LeftMouse` | N    | Add or remove a cursor at the click, without moving the main cursor  |
+| `zq` + motion    | N/V  | Add a cursor at each place the motion reaches, e.g. `zqw` every word |
+| `zq*`            | N    | Add a cursor at every match of the word under the cursor             |
+| `q=`             | N    | Toggle follow mode: motions like `w` and `fx` move every cursor      |
+| `g Ctrl+a`       | N    | Insert ascending numbers 1, 2, 3, … at the cursors                   |
+| `Esc`            | N    | Clear the cursors (Neovim's `Ctrl+l` moves to the right split here)  |
+| `gQ`             | N    | Bring back the last cursors                                          |
 
 ## Text movement and selection
 
@@ -125,23 +125,23 @@ In visual mode, motions extend the selection. Add counts where supported: `3w` m
 
 ### Moving through the buffer
 
-| Keys                  | Mode  | Action                                                         |
-| --------------------- | ----- | -------------------------------------------------------------- |
-| `j` / `k`             | N/V   | Down / up a displayed line; with a count, move by actual lines |
-| `gj` / `gk`           | N/V/O | Down / up a displayed line, even with a count                  |
-| `gg` / `G`            | N/V/O | First / last line of the buffer                                |
-| `42G` or `42gg`       | N/V/O | Go to line 42                                                  |
-| `Ctrl+d` / `Ctrl+u`   | N/V   | Down / up half a screen                                        |
-| `Ctrl+f` / `Ctrl+b`   | N/V   | Down / up a screen                                             |
-| `H` / `M` / `L`       | N/V/O | Top / middle / bottom of the window                            |
-| `{` / `}`             | N/V/O | Previous / next paragraph                                      |
-| `(` / `)`             | N/V/O | Previous / next sentence                                       |
-| `/text`, then `Enter` | N/V/O | Search forward for text                                        |
-| `?text`, then `Enter` | N/V/O | Search backward for text                                       |
-| `n` / `N`             | N/V/O | Repeat the search in the same / opposite direction             |
-| `*` / `#`             | N     | Search forward / backward for the word under the cursor        |
-| `Ctrl+o` / `Ctrl+i`   | N     | Back / forward through previous jumps                          |
-| `zz` / `zt` / `zb`    | N/V   | Scroll the cursor's line to the center / top / bottom          |
+| Keys                  | Mode  | Action                                                                                                        |
+| --------------------- | ----- | ------------------------------------------------------------------------------------------------------------- |
+| `j` / `k`             | N/V   | Down / up a displayed line; with a count, move by actual lines                                                |
+| `gj` / `gk`           | N/V/O | Down / up a displayed line, even with a count                                                                 |
+| `gg` / `G`            | N/V/O | First / last line of the buffer                                                                               |
+| `42G` or `42gg`       | N/V/O | Go to line 42                                                                                                 |
+| `Ctrl+d` / `Ctrl+u`   | N/V   | Down / up half a screen                                                                                       |
+| `Ctrl+f` / `Ctrl+b`   | N/V   | Down / up a screen                                                                                            |
+| `H` / `M` / `L`       | N/V/O | Top / middle / bottom of the window                                                                           |
+| `{` / `}`             | N/V/O | Previous / next paragraph                                                                                     |
+| `(` / `)`             | N/V/O | Previous / next sentence                                                                                      |
+| `/text`, then `Enter` | N/V/O | Search forward for text                                                                                       |
+| `?text`, then `Enter` | N/V/O | Search backward for text                                                                                      |
+| `n` / `N`             | N/V/O | Repeat the search in the same / opposite direction                                                            |
+| `*` / `#`             | N     | Search forward / backward for the word under the cursor                                                       |
+| `Ctrl+o` / `Ctrl+i`   | N     | Back / forward through the jumplist; `:jumps` lists it. `Ctrl+i` is often the same code as `Tab` in terminals |
+| `zz` / `zt` / `zb`    | N/V   | Scroll the cursor's line to the center / top / bottom                                                         |
 
 ### Selecting text
 
