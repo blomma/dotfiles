@@ -18,10 +18,15 @@ auto_mark_read = true
 # otherwise. --threading or --no-threading replaces it.
 threading = true
 
+outbox = "Outbox"
+
 [drawer]
 visible = false      # shown at startup
 position = "left"   # left, right, top or bottom
 order = ["Inbox", "Sent", "Archive", "Drafts", "Spam", "Trash"]
+
+[compose]
+from = "Mikael <blomma@artsoftheinsane.com>"
 
 [key_bindings]
 # Moving through the list, the open message, or the drawer.

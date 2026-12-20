@@ -1,9 +1,10 @@
-state_dir = "~/.local/state/hermes"
+state_dir = "~/.local/state/muninn"
 
 [[accounts]]
 name = "fastmail"
 local_root = "~/.mail/blomma"
 missing_files = "trash"
+outbox = "Outbox"
 
 [[accounts.mailboxes]]
 remote = "role:inbox"
@@ -52,4 +53,5 @@ local = "Trash"
 [accounts.jmap]
 session_url = "https://api.fastmail.com/jmap/session"
 auth = "bearer"
+bearer_token_command = "security find-generic-password -s com.artsoftheinsane.hermes -a a967e3637e4453c36fcb7b6ea2a3a49d4085ea06560eb9e12d73726e76a7c831 -w | base64 -d"
 

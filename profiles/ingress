@@ -10,6 +10,6 @@
 .config/starship
 .config/tmux
 .config/urlscan
-.config/hermes
+.config/muninn
 .config/maildir-rank-addr
-.config/keryx
+.config/huginn
