@@ -188,7 +188,7 @@ return {
             virtual_lines = { current_line = true, overflow = "wrap" },
             -- AstroNvim opens a diagnostic float after ]d/]e/]w jumps, which
             -- repeats what the virtual lines show. `gl` still opens it.
-            jump = { on_jump = false },
+            jump = { on_jump = function() end },
             underline = true,
         },
         -- vim options can be configured here

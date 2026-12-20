@@ -26,6 +26,9 @@ return {
                 desc = "Register the tree-sitter-wesl parser",
                 callback = function()
                     require("nvim-treesitter.parsers").wesl = {
+                        -- third-party grammar, not tier-managed by
+                        -- nvim-treesitter (1: stable ... 4: unsupported)
+                        tier = 4,
                         install_info = {
                             url = "https://github.com/webgpu-tools/tree-sitter-wesl",
                             revision = "b600a65818e4dd7f4d32407d1427643c27f3c389",

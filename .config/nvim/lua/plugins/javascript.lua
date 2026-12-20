@@ -50,10 +50,16 @@ return {
         ---@param opts AstroLSPOpts
         opts = function(_, opts)
             opts.formatting = opts.formatting or {}
-            opts.formatting.disabled = require("astrocore").list_insert_unique(
-                opts.formatting.disabled,
-                { "eslint", "jsonls", "vtsls" }
-            )
+            -- `disabled` may be `true` (every formatter off), in which case
+            -- there is no list to extend.
+            local disabled = opts.formatting.disabled
+            if type(disabled) == "table" then
+                opts.formatting.disabled =
+                    require("astrocore").list_insert_unique(
+                        disabled,
+                        { "eslint", "jsonls", "vtsls" }
+                    )
+            end
 
             opts.config = vim.tbl_deep_extend("force", opts.config or {}, {
                 vtsls = {
@@ -94,7 +100,7 @@ return {
                 js = function()
                     local dap = require "dap"
 
-                    dap.adapters["pwa-node"] = {
+                    local pwa_node = {
                         type = "server",
                         host = "localhost",
                         port = "${port}",
@@ -103,10 +109,11 @@ return {
                             args = { "${port}" },
                         },
                     }
+                    dap.adapters["pwa-node"] = pwa_node
                     -- VS Code's launch.json files say "node".
                     dap.adapters.node = function(callback, config)
                         config.type = "pwa-node"
-                        callback(dap.adapters["pwa-node"])
+                        callback(pwa_node)
                     end
 
                     for _, filetype in ipairs {

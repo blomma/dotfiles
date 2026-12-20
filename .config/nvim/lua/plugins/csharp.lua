@@ -39,6 +39,7 @@ end
 ---@return "local"|"global"|nil
 local function csharpier_mode(dir)
     local mode
+    ---@type string?
     local current = dir
     while current do
         if not mode then

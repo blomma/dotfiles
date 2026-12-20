@@ -17,10 +17,16 @@ return {
             -- StyLua is provided by none-ls; avoid additional Lua formatters.
             -- Appended, since a plain list would replace other files' entries.
             opts.formatting = opts.formatting or {}
-            opts.formatting.disabled = require("astrocore").list_insert_unique(
-                opts.formatting.disabled,
-                { "lua_ls" }
-            )
+            -- `disabled` may be `true` (every formatter off), in which case
+            -- there is no list to extend.
+            local disabled = opts.formatting.disabled
+            if type(disabled) == "table" then
+                opts.formatting.disabled =
+                    require("astrocore").list_insert_unique(
+                        disabled,
+                        { "lua_ls" }
+                    )
+            end
 
             return require("astrocore").extend_tbl(opts, {
                 handlers = { stylua = false },

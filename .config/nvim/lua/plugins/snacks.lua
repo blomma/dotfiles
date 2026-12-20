@@ -45,10 +45,11 @@ return {
         -- in pane 1 and a spacer of the same height pushes pane 2 below it.
         ---@param dashboard snacks.dashboard.Class
         local function dashboard_banner(dashboard)
-            local opts = dashboard.opts
+            local dash_opts = dashboard.opts
             local window_width = dashboard:size().width
             -- the same test snacks uses to decide if a second pane fits
-            local has_columns = window_width >= opts.width * 2 + opts.pane_gap
+            local has_columns = window_width
+                >= dash_opts.width * 2 + dash_opts.pane_gap
 
             -- Snacks centres a line on pane 1 and starts one as wide as the
             -- window at column 0, so pad to that to centre on the window.
