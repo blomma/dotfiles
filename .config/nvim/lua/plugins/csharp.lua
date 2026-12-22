@@ -120,6 +120,89 @@ local function set_dotnet_mappings(bufnr)
     }, { buffer = bufnr })
 end
 
+--- Merge the results of a parameterized test's cases into the single result
+--- the peek window renders. Shows the failed cases, or every case when none
+--- failed. Each case's output is headed by its arguments.
+---@param cases easy-dotnet.TestRunner.Node[]
+---@param results table<string, easy-dotnet.TestRunner.NeotestBatchResult>
+---@return easy-dotnet.TestRunner.Results
+local function merge_case_results(cases, results)
+    local ran = vim.tbl_filter(
+        function(case) return results[case.id] ~= nil end,
+        cases
+    )
+    local failed = vim.tbl_filter(
+        function(case) return results[case.id].outcome == "failed" end,
+        ran
+    )
+
+    local merged =
+        { found = #ran > 0, errorMessage = {}, frames = {}, stdout = {} }
+    for _, case in ipairs(#failed > 0 and failed or ran) do
+        local result = results[case.id]
+        local function append(target, items, heading)
+            if not items or #items == 0 then return end
+            table.insert(target, heading)
+            vim.list_extend(target, items)
+        end
+        append(merged.errorMessage, result.errorMessage, case.displayName)
+        append(merged.stdout, result.stdout, case.displayName)
+        append(
+            merged.frames,
+            result.frames,
+            { originalText = case.displayName, isUserCode = false }
+        )
+        merged.failingFrame = merged.failingFrame or result.failingFrame
+    end
+    return merged
+end
+
+--- Make peeking at a parameterized test ([Theory], [TestCase], ...) work.
+--- The EasyDotnet server marks the test itself as failed but stores results
+--- only for its cases, so asking for the test's own results finds nothing and
+--- the peek mapping claims it has not been run (easy-dotnet.nvim a62b297,
+--- EasyDotnet 3.4.48). Answer with the results of its cases instead.
+local function patch_parameterized_test_results()
+    local testrunner = require "easy-dotnet.rpc.controllers.testrunner"
+    local state = require "easy-dotnet.test-runner.state"
+    local get_results = testrunner.get_results
+
+    ---@diagnostic disable-next-line: duplicate-set-field
+    function testrunner:get_results(node_id, cb)
+        local node = state.nodes[node_id]
+        if not (node and node.type and node.type.type == "TheoryGroup") then
+            return get_results(self, node_id, cb)
+        end
+        local cases = state.children(node_id)
+        local ids = vim.tbl_map(function(case) return case.id end, cases)
+        return self:neotest_batch_results(
+            ids,
+            function(results) cb(merge_case_results(cases, results or {})) end
+        )
+    end
+end
+
+--- Make the buffer mappings act on the failed run of a multi-targeted test.
+--- Such a test has one node per target framework on the same line. The gutter
+--- sign shows the worst status among them, but peek takes the first node, which
+--- may be a framework it passed on, and opens an empty window. List failed
+--- nodes first so that peek shows what the sign reports.
+local function patch_multi_target_order()
+    local state = require "easy-dotnet.test-runner.state"
+    local nodes_in_file = state.nodes_in_file
+
+    ---@diagnostic disable-next-line: duplicate-set-field
+    function state.nodes_in_file(path)
+        local failed, rest = {}, {}
+        for _, node in ipairs(nodes_in_file(path)) do
+            local status = node.status and node.status.type
+            local is_failed = status == "Failed" or status == "Faulted"
+            table.insert(is_failed and failed or rest, node)
+        end
+        return vim.list_extend(failed, rest)
+    end
+end
+
 ---@type LazySpec
 return {
     {
@@ -289,6 +372,11 @@ return {
                 },
             },
         },
+        config = function(_, opts)
+            require("easy-dotnet").setup(opts)
+            patch_parameterized_test_results()
+            patch_multi_target_order()
+        end,
         opts = {
             picker = "snacks",
             lsp = {
@@ -319,6 +407,18 @@ return {
                     peek_stack_trace_from_buffer = {
                         lhs = "<Leader>Ntp",
                         desc = "Peek test output",
+                    },
+                    -- The test runner window's own mappings default to
+                    -- <leader>r/R/d/p/g/e, with the same problem. Its buffer
+                    -- is read-only, so plain keys are free.
+                    run = { lhs = "r", desc = "Run test" },
+                    run_all = { lhs = "R", desc = "Run all tests" },
+                    debug_test = { lhs = "d", desc = "Debug test" },
+                    peek_stacktrace = { lhs = "p", desc = "Peek test output" },
+                    go_to_file = { lhs = "gf", desc = "Go to source" },
+                    get_build_errors = {
+                        lhs = "e",
+                        desc = "Show build errors",
                     },
                 },
             },
