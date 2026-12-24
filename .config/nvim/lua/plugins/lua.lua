@@ -55,6 +55,16 @@ return {
         },
     },
     {
+        "folke/lazydev.nvim",
+        optional = true,
+        opts = {
+            -- types for `snacks.dashboard.*` annotations and the `Snacks` global
+            library = {
+                { path = "snacks.nvim", words = { "snacks%.", "Snacks" } },
+            },
+        },
+    },
+    {
         "jay-babu/mason-null-ls.nvim",
         optional = true,
         opts = function(_, opts)

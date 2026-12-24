@@ -47,7 +47,9 @@ function M.blend(a, b, t)
 end
 
 ---@param hex string
----@return number hue degrees, number saturation 0-1, number lightness 0-1
+---@return number hue degrees
+---@return number saturation 0-1
+---@return number lightness 0-1
 local function to_hsl(hex)
     local r, g, b = to_rgb(hex)
     r, g, b = r / 255, g / 255, b / 255
@@ -178,7 +180,10 @@ local function closest_hue(candidates, target)
     return best
 end
 
----@class DashboardArtPalette: table<string, string|false>
+---@class DashboardArtPalette
+---@field [string] string
+---@field k string|false the editor background, false when transparent
+---@field _light boolean whether the theme is a light one
 
 --- Resolve the drawing palette against the active colorscheme.
 ---
@@ -280,8 +285,8 @@ end
 
 ---@alias DashboardArtRow DashboardArtCell[]
 
----@param a DashboardArtCell
----@param b DashboardArtCell
+---@param a DashboardArtStyle
+---@param b DashboardArtStyle
 local function same_style(a, b)
     return a.fg == b.fg
         and a.bg == b.bg
@@ -304,6 +309,7 @@ local function segments(row)
     for _, cell in ipairs(row) do
         -- a blank cell without a background shows nothing, so its foreground
         -- is irrelevant; normalising it lets it merge with neighbours
+        ---@type DashboardArtStyle
         local style = cell
         if cell[1] == " " and not cell.bg then style = {} end
         if run and same_style(run_style, style) then
@@ -340,13 +346,54 @@ local function resolver(pal, colors)
     end
 end
 
+--- Enlarge pixel rows by a whole factor, which keeps every pixel square.
+---@param rows string[]
+---@param scale integer
+---@return string[]
+local function scale_pixels(rows, scale)
+    if scale == 1 then return rows end
+    local out = {}
+    for _, row in ipairs(rows) do
+        local wide = row:gsub(".", function(key) return key:rep(scale) end)
+        for _ = 1, scale do
+            out[#out + 1] = wide
+        end
+    end
+    return out
+end
+
+--- Enlarge cells by a whole factor. Characters cannot grow, so each one sits
+--- in the middle of the area its cell now covers; the background fills it.
+---@param rows DashboardArtRow[]
+---@param scale integer
+---@return DashboardArtRow[]
+local function stretch_cells(rows, scale)
+    if scale == 1 then return rows end
+    local middle = math.ceil(scale / 2)
+    local out = {}
+    for _, row in ipairs(rows) do
+        for y = 1, scale do
+            local line = {}
+            for _, cell in ipairs(row) do
+                for x = 1, scale do
+                    line[#line + 1] = x == middle and y == middle and cell
+                        or { " ", bg = cell.bg }
+                end
+            end
+            out[#out + 1] = line
+        end
+    end
+    return out
+end
+
 --- Pack pairs of pixel rows into half-block cells.
 ---@param block {rows: string[], colors?: table}
 ---@param pal DashboardArtPalette
+---@param scale integer
 ---@return DashboardArtRow[]
-local function render_pixels(block, pal)
+local function render_pixels(block, pal, scale)
     local color = resolver(pal, block.colors)
-    local rows = block.rows
+    local rows = scale_pixels(block.rows, scale)
     local width = 0
     for _, row in ipairs(rows) do
         width = math.max(width, #row)
@@ -389,11 +436,13 @@ end
 ---@field colors? table extra colour keys
 ---@field bold? boolean
 ---@field italic? boolean
+---@field stretch? boolean spread the characters out when the piece is enlarged
 
 ---@param block DashboardArtGlyphBlock
 ---@param pal DashboardArtPalette
+---@param scale integer
 ---@return DashboardArtRow[]
-local function render_glyphs(block, pal)
+local function render_glyphs(block, pal, scale)
     local color = resolver(pal, block.colors)
     local by_char = {}
     for set, key in pairs(block.charmap or {}) do
@@ -433,11 +482,11 @@ local function render_glyphs(block, pal)
         end
         out[#out + 1] = line
     end
-    return out
+    return stretch_cells(out, scale)
 end
 
 --- A single line whose colour sweeps across the given palette keys.
----@param block {text: string, stops: string[], bold?: boolean}
+---@param block {text: string, stops: string[], bold?: boolean, colors?: table}
 ---@param pal DashboardArtPalette
 ---@return DashboardArtRow[]
 local function render_gradient(block, pal)
@@ -463,52 +512,172 @@ local RENDERERS = {
     cells = function(block) return block.rows end,
 }
 
+-- Backdrops ----------------------------------------------------------------
+
+--- Pixels scattered behind a piece, over all the space it is given.
+---@class DashboardArtBackdrop
+---@field density number share of the pixels that is set, 0-1
+---@field keys string[] colour keys to pick from
+---@field colors? fun(pal: DashboardArtPalette): table<string, string>
+
+---@type DashboardArtBackdrop
+local STARS = { density = 0.006, keys = { "s", "s", "d", "d", "W" } }
+
+---@param backdrop DashboardArtBackdrop|false
+---@param pal DashboardArtPalette
+---@param width integer
+---@param height integer in lines
+---@return DashboardArtRow[]
+local function render_backdrop(backdrop, pal, width, height)
+    local canvas = M.canvas(width, height * 2)
+    local colors
+    if backdrop then
+        colors = backdrop.colors and backdrop.colors(pal)
+        -- a fixed seed: redrawing must not move anything
+        local random = M.rng(7)
+        local count = width * height * 2 * backdrop.density
+        for _ = 1, math.floor(count + 0.5) do
+            local x, y = random(0, width - 1), random(0, height * 2 - 1)
+            canvas.set(x, y, backdrop.keys[random(1, #backdrop.keys)])
+        end
+    end
+    return render_pixels({ rows = canvas.rows(), colors = colors }, pal, 1)
+end
+
 -- Public API ---------------------------------------------------------------
 
 ---@class DashboardArtBlock
 ---@field [1] "pixel"|"glyph"|"gradient"|"cells"
 ---@field align? "left"|"center"|"right" placement inside the piece (center)
+---@field stretch? boolean
+
+--- The space a piece is given. A piece that draws itself to size may use all
+--- of it; `width` is already divided by the scale it will be enlarged with.
+---@class DashboardArtSize
+---@field width integer
+---@field height integer in lines
 
 ---@class DashboardArtPiece
----@field blocks DashboardArtBlock[]|fun(pal: DashboardArtPalette): DashboardArtBlock[]
+---@field blocks DashboardArtBlock[]|fun(pal: DashboardArtPalette, size: DashboardArtSize): DashboardArtBlock[]
+---@field backdrop? DashboardArtBackdrop|false what surrounds the art (stars)
+--- Vertical placement (center). A piece at the bottom stands on the ground, so
+--- there is no backdrop next to what is written below it.
+---@field anchor? "center"|"bottom"
 
---- Render a piece to dashboard lines. Every line is padded to the width of
---- the widest one, so the dashboard's per-line centring keeps the art intact.
+---@class DashboardArtLayer
+---@field row DashboardArtRow
+---@field align "left"|"center"|"right"
+---@field clear boolean whether blank cells let the backdrop through
+
+--- Whether a piece can be enlarged: captions keep their size, but any other
+--- text has to agree to being spread out.
+---@param blocks DashboardArtBlock[]
+local function scalable(blocks)
+    local has_pixels = false
+    for _, block in ipairs(blocks) do
+        if block[1] == "pixel" then
+            has_pixels = true
+        elseif block[1] ~= "gradient" and not block.stretch then
+            return false
+        end
+    end
+    return has_pixels
+end
+
+--- Draw the blocks of a piece at a scale.
 ---@param piece DashboardArtPiece
----@return snacks.dashboard.Text[][]
-function M.render(piece)
-    local pal = M.palette()
+---@param pal DashboardArtPalette
+---@param size DashboardArtSize
+---@param scale integer
+---@return DashboardArtLayer[] layers
+---@return integer width
+---@return boolean scalable
+local function draw(piece, pal, size, scale)
     local blocks = piece.blocks
-    if type(blocks) == "function" then blocks = blocks(pal) end
-
-    local rows, aligns, width = {}, {}, 0
+    if type(blocks) == "function" then
+        blocks = blocks(pal, {
+            width = math.ceil(size.width / scale),
+            height = size.height,
+        })
+    end
+    local layers, width = {}, 0
     for _, block in ipairs(blocks) do
         local renderer = RENDERERS[block[1]]
             or error(("dashboard art: unknown block %q"):format(block[1]))
-        for _, row in ipairs(renderer(block, pal)) do
-            rows[#rows + 1] = row
-            aligns[#rows] = block.align or "center"
+        for _, row in ipairs(renderer(block, pal, scale)) do
+            layers[#layers + 1] = {
+                row = row,
+                align = block.align or "center",
+                clear = block[1] == "pixel",
+            }
             width = math.max(width, #row)
         end
     end
+    return layers, width, scalable(blocks)
+end
 
-    local lines = {}
-    for i, row in ipairs(rows) do
-        local padding = width - #row
-        local left = aligns[i] == "left" and 0
-            or aligns[i] == "right" and padding
-            or math.floor(padding / 2)
-        local padded = {}
-        for _ = 1, left do
-            padded[#padded + 1] = { " " }
-        end
-        vim.list_extend(padded, row)
-        for _ = 1, padding - left do
-            padded[#padded + 1] = { " " }
-        end
-        lines[i] = segments(padded)
+--- Render a piece to dashboard lines, all equally wide.
+---
+--- Given a `size`, the result fills it: the art is enlarged by the largest
+--- whole factor that fits and the backdrop covers what is left. Without one,
+--- or when the art is larger, the result is as large as the art itself.
+---@param piece DashboardArtPiece
+---@param size? DashboardArtSize
+---@return snacks.dashboard.Text[][]
+function M.render(piece, size)
+    local pal = M.palette()
+    size = size or { width = 0, height = 0 }
+
+    local scale = 1
+    local layers, art_width, can_scale = draw(piece, pal, size, scale)
+    while can_scale do
+        local next_layers, next_width = draw(piece, pal, size, scale + 1)
+        -- a piece as wide as the window overshoots by less than one pixel
+        -- when the scale does not divide the width; that part is cropped
+        local fits = next_width < size.width + scale + 1
+            and #next_layers <= size.height
+        if not fits then break end
+        scale, layers, art_width = scale + 1, next_layers, next_width
     end
-    return lines
+
+    local width = art_width
+    if size.width > 0 and (art_width < size.width or scale > 1) then
+        width = size.width
+    end
+    local height = math.max(#layers, size.height)
+    local backdrop = piece.backdrop
+    if backdrop == nil then backdrop = STARS end
+    local field = render_backdrop(backdrop, pal, width, height)
+
+    local top = height - #layers
+    if piece.anchor == "bottom" then
+        for i = #layers, 1, -1 do
+            if layers[i].clear then break end
+            for x = 1, width do
+                field[top + i][x] = { " " }
+            end
+        end
+    else
+        top = math.floor(top / 2)
+    end
+    local left = math.floor((width - art_width) / 2)
+    for i, layer in ipairs(layers) do
+        local line = field[top + i]
+        local padding = art_width - #layer.row
+        local offset = left
+            + (
+                layer.align == "left" and 0
+                or layer.align == "right" and padding
+                or math.floor(padding / 2)
+            )
+        for x, cell in ipairs(layer.row) do
+            local blank = cell[1] == " " and not cell.bg
+            if line[offset + x] and not (blank and layer.clear) then
+                line[offset + x] = cell
+            end
+        end
+    end
+    return vim.tbl_map(segments, field)
 end
 
 M.chars = chars

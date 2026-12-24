@@ -49,9 +49,25 @@ local NEOVIM_MARK = {
     "......t...GGGGGGG111c......",
 }
 
+--- The line under the mark: a text followed by the running version.
+---@param text string
+---@param stops string[]
+local function neovim_caption(text, stops)
+    local v = vim.version()
+    return {
+        "gradient",
+        text = ("%s   v%d.%d.%d"):format(text, v.major, v.minor, v.patch),
+        stops = stops,
+        bold = true,
+    }
+end
+
+--- The colour of the mark's `1` pixels, the lit edge of the diagonal.
+---@param pal DashboardArtPalette
+local function neovim_edge(pal) return art.blend(pal.g, pal.G, 0.35) end
+
 M.neovim = {
     blocks = function(pal)
-        local v = vim.version()
         local sky = art.canvas(41, 28)
         sky.stamp(NEOVIM_MARK, 7, 0)
         sky.set(1, 2, "s").set(38, 1, "W").set(3, 16, "W").set(39, 12, "s")
@@ -60,18 +76,175 @@ M.neovim = {
             {
                 "pixel",
                 rows = sky.rows(),
-                colors = { ["1"] = art.blend(pal.g, pal.G, 0.35) },
+                colors = { ["1"] = neovim_edge(pal) },
             },
+            neovim_caption("N E O V I M", { "g", "t", "c", "b" }),
+        }
+    end,
+}
+
+-- Neovim at Christmas --------------------------------------------------------
+
+--- Snow, in two tones: `*` lit and `~` shaded. A light theme has a (nearly)
+--- white background, so there the snow is tinted to stay visible.
+---@param pal DashboardArtPalette
+---@return table<string, string>
+local function snow_colors(pal)
+    local lit = pal._light and art.blend(pal.c, "#ffffff", 0.72) or pal.L
+    return {
+        ["*"] = lit,
+        ["~"] = art.blend(lit, pal.c, 0.35),
+        ["1"] = neovim_edge(pal),
+    }
+end
+
+---@type DashboardArtBackdrop
+local SNOWFALL = { density = 0.022, keys = { "*", "~" }, colors = snow_colors }
+
+-- Snowed in: caps on both peaks, drifts around the feet that run on to the
+-- edges of the window.
+M.neovim_snow = {
+    backdrop = SNOWFALL,
+    anchor = "bottom",
+    blocks = function(pal, size)
+        local width, height = math.max(41, size.width), 32
+        local left, top = math.floor((width - 27) / 2), 2
+        local scene = art.canvas(width, height)
+        scene.stamp(NEOVIM_MARK, left, top)
+        -- the slopes of the two prisms, with a longer lobe here and there
+        local lobes = { [0] = 2, 3, 2, 4, 3, 2, 3 }
+        for i = 0, 6 do
+            for depth = 0, lobes[i] do
+                local key = depth == lobes[i] and "~" or "*"
+                local y = top + 5 - i + depth
+                scene.set(left + i, y, key)
+                scene.set(left + 26 - i, y, key)
+            end
+        end
+        for x = 0, width - 1 do
+            local drift = 2.6
+                + 1.1 * math.sin(x / 4.3 + 0.6)
+                + 0.7 * math.sin(x / 2.1)
+            local surface = height - math.max(2, math.floor(drift + 0.5))
+            for y = surface, height - 1 do
+                scene.set(x, y, y == surface and "*" or "~")
+            end
+        end
+        return {
+            { "pixel", rows = scene.rows(), colors = snow_colors(pal) },
+            neovim_caption("L E T   I T   S N O W", { "c", "W", "c" }),
+        }
+    end,
+}
+
+local SANTA_HAT = {
+    ".....rrrrr......",
+    "...rrrrrrrrr....",
+    "..rrrrrrrrRRR...",
+    "..rrrrrrrR.RRR..",
+    ".rrrrrrrrR..RR..",
+    ".rrrrrrrRR..***.",
+    ".rrrrrrrRR..***.",
+    "***********.~~~.",
+    "***********.....",
+    "~~~~~~~~~~~.....",
+}
+
+M.neovim_santa = {
+    backdrop = SNOWFALL,
+    blocks = function(pal)
+        local scene = art.canvas(41, 34)
+        scene.stamp(NEOVIM_MARK, 7, 7)
+        scene.stamp(SANTA_HAT, 5, 0)
+        return {
+            { "pixel", rows = scene.rows(), colors = snow_colors(pal) },
+            neovim_caption("H O   H O   H O", { "r", "W", "r" }),
+        }
+    end,
+}
+
+local STAR = {
+    "...y...",
+    "...y...",
+    ".yyLyy.",
+    "..yyy..",
+    ".yy.yy.",
+}
+
+-- Dressed like a tree: strings of lights and a star on the peak.
+M.neovim_lights = {
+    blocks = function(pal)
+        local left, top = 7, 3
+        local scene = art.canvas(41, 30)
+        -- the mark in shadow, so that the bulbs are what shines
+        scene.stamp(NEOVIM_MARK, left, top, {
+            g = "G",
+            t = "T",
+            c = "C",
+            b = "B",
+            G = "v",
+        })
+        local bulbs = { "r", "y", "b", "m", "o" }
+        local count = 0
+        for strand = 0, 2 do
+            for x = 0, 26 do
+                -- each string sags between its ends and slopes to the right
+                local t = x / 26
+                local y = top
+                    + 7
+                    + strand * 6
+                    + math.floor(t * 3 + 4 * t * (1 - t) * 3 + 0.5)
+                scene.set(left + x, y, "n")
+                if (x + strand * 2) % 4 == 1 then
+                    count = count + 1
+                    local bulb = bulbs[count % #bulbs + 1]
+                    scene.set(left + x, y + 1, bulb)
+                    scene.set(left + x, y + 2, bulb)
+                end
+            end
+        end
+        scene.stamp(STAR, left + 3, 0)
+        scene.set(2, 5, "y").set(37, 3, "s").set(3, 19, "s").set(38, 16, "y")
+        scene.set(1, 27, "d").set(37, 26, "s")
+        return {
             {
-                "gradient",
-                text = ("N E O V I M   v%d.%d.%d"):format(
-                    v.major,
-                    v.minor,
-                    v.patch
-                ),
-                stops = { "g", "t", "c", "b" },
-                bold = true,
+                "pixel",
+                rows = scene.rows(),
+                colors = {
+                    ["1"] = "G",
+                    v = art.blend(pal.G, "#000000", 0.25),
+                    n = art.blend(pal.G, "#000000", 0.7), -- the wire
+                },
             },
+            neovim_caption("M E R R Y   X M A S", { "r", "y", "g", "b", "m" }),
+        }
+    end,
+}
+
+-- The prisms as candy canes, the diagonal as a green ribbon between them.
+M.neovim_candy = {
+    blocks = function(pal)
+        local colors = snow_colors(pal)
+        local lit = { g = true, c = true }
+        local shaded = { t = true, b = true }
+        local scene = art.canvas(41, 28)
+        for y, row in ipairs(NEOVIM_MARK) do
+            for x = 1, #row do
+                local key = row:sub(x, x)
+                local red = (x + y) % 8 < 4
+                if lit[key] then
+                    key = red and "r" or "*"
+                elseif shaded[key] then
+                    key = red and "R" or "~"
+                end
+                if key ~= "." then scene.set(6 + x, y - 1, key) end
+            end
+        end
+        scene.set(1, 2, "s").set(38, 1, "r").set(3, 16, "r").set(39, 12, "s")
+        scene.set(36, 24, "s").set(0, 25, "g").set(40, 20, "g")
+        return {
+            { "pixel", rows = scene.rows(), colors = colors },
+            neovim_caption("S W E E T   X M A S", { "r", "W", "g" }),
         }
     end,
 }
@@ -124,7 +297,13 @@ M.invaders = {
         local score = "SCORE<1>  01337        HI-SCORE  09001"
         local mask = "wwwwwwww  ggggg        wwwwwwww  yyyyy"
         return {
-            { "glyph", lines = { score }, fg = { mask }, bold = true },
+            {
+                "glyph",
+                lines = { score },
+                fg = { mask },
+                bold = true,
+                stretch = true,
+            },
             { "pixel", rows = scene.rows() },
         }
     end,
@@ -194,6 +373,7 @@ M.tardis = {
                 bg = { bg },
                 colors = colors,
                 bold = true,
+                stretch = true,
             },
             { "pixel", rows = body.rows(), colors = colors },
             {
@@ -208,7 +388,15 @@ M.tardis = {
 -- Commodore 64 boot screen -------------------------------------------------
 
 M.c64 = {
-    blocks = function(pal)
+    backdrop = false,
+    blocks = function(pal, size)
+        -- the screen grows with the window but keeps the shape of a 4:3
+        -- monitor (a cell is about twice as tall as it is wide)
+        local lines = math.max(12, size.height - 3)
+        local columns = math.max(
+            40,
+            math.min(size.width - 4, math.floor((lines + 2) * 8 / 3) - 4)
+        )
         local v = vim.version()
         local ok, lazy = pcall(require, "lazy")
         local stats = ok and lazy.stats() or { count = 0, loaded = 0 }
@@ -226,7 +414,7 @@ M.c64 = {
                     v.minor,
                     v.patch
                 ),
-                40
+                columns
             ),
             "",
             (" %dG RAM SYSTEM  %d/%d PLUGINS LOADED"):format(
@@ -247,16 +435,16 @@ M.c64 = {
         local rows = {}
         local function border_row()
             local row = {}
-            for x = 1, 44 do
+            for x = 1, columns + 4 do
                 row[x] = { " ", bg = border }
             end
             rows[#rows + 1] = row
         end
         border_row()
-        for i, s in ipairs(inner) do
+        for i = 1, lines do
             local row = { { " ", bg = border }, { " ", bg = border } }
-            local cells = art.chars(s:upper())
-            for x = 1, 40 do
+            local cells = art.chars((inner[i] or ""):upper())
+            for x = 1, columns do
                 row[#row + 1] = { cells[x] or " ", fg = text, bg = screen }
             end
             if i == #inner then
@@ -292,9 +480,11 @@ local QUOTES = {
 }
 
 M.matrix = {
-    blocks = function(pal)
+    backdrop = false,
+    blocks = function(pal, size)
         local random = art.rng()
-        local width, height = 44, 13
+        local width = math.max(44, size.width)
+        local height = math.max(13, size.height - 1)
         local head = art.blend(pal.g, pal.W, 0.7)
         local green = pal.g
 
@@ -308,7 +498,8 @@ M.matrix = {
 
         for x = 1, width do
             local drops = random() < 0.25 and 2 or (random() < 0.85 and 1 or 0)
-            for _ = 1, drops do
+            -- as dense in a tall window as in a small one
+            for _ = 1, math.floor(drops * height / 13 + 0.5) do
                 local length = random(4, 12)
                 local tip = random(1, height + length)
                 for y = math.max(1, tip - length + 1), math.min(height, tip) do
@@ -482,6 +673,7 @@ local FIREHOUSE_GROUND = {
 }
 
 M.firehouse_hd = {
+    anchor = "bottom",
     blocks = function()
         -- the carved name band between the floors, flanked by the pilasters
         local name = "HOOK & LADDER 8"
@@ -499,6 +691,7 @@ M.firehouse_hd = {
                 bg = { bg },
                 default = "L",
                 bold = true,
+                stretch = true,
             },
             { "pixel", rows = FIREHOUSE_GROUND },
             {
@@ -691,6 +884,10 @@ M.astro = {
 
 M.order = {
     "neovim",
+    "neovim_snow",
+    "neovim_santa",
+    "neovim_lights",
+    "neovim_candy",
     "invaders",
     "tardis",
     "c64",
@@ -706,6 +903,27 @@ M.order = {
 M.pieces = {}
 for _, name in ipairs(M.order) do
     M.pieces[name] = M[name]
+end
+
+--- The names in `names` that exist, or every piece when that leaves none.
+--- Unknown names are reported rather than silently dropped.
+---@param names string[]
+---@return string[]
+function M.select(names)
+    local known, unknown = {}, {}
+    for _, name in ipairs(names) do
+        table.insert(M.pieces[name] and known or unknown, name)
+    end
+    if #unknown > 0 then
+        vim.notify(
+            ("Unknown dashboard art: %s\nAvailable: %s"):format(
+                table.concat(unknown, ", "),
+                table.concat(M.order, ", ")
+            ),
+            vim.log.levels.WARN
+        )
+    end
+    return #known > 0 and known or M.order
 end
 
 return M

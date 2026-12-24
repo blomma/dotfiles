@@ -5,8 +5,15 @@ return {
         local art = require "dashboard_art"
         local bofh = require "dashboard_art.bofh"
         local gallery = require "dashboard_art.gallery"
-        -- any name from `gallery.order`, or "random" for a new piece per session
+        -- The pieces to show, by name from `gallery.order`; empty shows them all.
+        -- Both the random pick and the `h` key stay within this list, e.g.
+        --   { "neovim_snow", "neovim_santa", "neovim_lights", "neovim_candy" }
+        ---@type string[]
+        local shown_dashboard_headers =
+            { "neovim_snow", "neovim_santa", "neovim_lights", "neovim_candy" }
+        -- the piece to start with, or "random" for a new one per session
         local default_dashboard_header = "random"
+        local dashboard_headers = gallery.select(shown_dashboard_headers)
         -- picked once so redraws and header cycling keep the same quote
         local dashboard_quote = bofh[art.rng()(1, #bofh)]
 
@@ -15,7 +22,7 @@ return {
             if not gallery.pieces[name] then
                 name = gallery.pieces[default_dashboard_header]
                         and default_dashboard_header
-                    or gallery.order[art.rng()(1, #gallery.order)]
+                    or dashboard_headers[art.rng()(1, #dashboard_headers)]
                 -- remember the pick so redraws and cycling start from it
                 vim.g.snacks_dashboard_header = name
             end
@@ -40,11 +47,27 @@ return {
             }
         end
 
+        --- The number of lines the items below the banner take up.
+        ---@param dashboard snacks.dashboard.Class
+        ---@param items snacks.dashboard.Item[]
+        ---@param has_columns boolean
+        local function body_height(dashboard, items, has_columns)
+            local heights = { 0, 0 }
+            for _, item in ipairs(items) do
+                if not item.hidden then
+                    local pane = has_columns and item.pane or 1
+                    heights[pane] = heights[pane] + #dashboard:format(item)
+                end
+            end
+            return math.max(heights[1], heights[2])
+        end
+
         -- The art, cwd and quote across the top, over the two columns below.
         -- Snacks only knows columns (panes) filled from the top, so this lives
         -- in pane 1 and a spacer of the same height pushes pane 2 below it.
         ---@param dashboard snacks.dashboard.Class
-        local function dashboard_banner(dashboard)
+        ---@param body snacks.dashboard.Item[] everything below the banner
+        local function dashboard_banner(dashboard, body)
             local dash_opts = dashboard.opts
             local window_width = dashboard:size().width
             -- the same test snacks uses to decide if a second pane fits
@@ -66,20 +89,12 @@ return {
                 return padded
             end
 
-            local header = { align = "center", padding = { 1, 1 } }
-            for _, line in
-                ipairs(art.render(gallery.pieces[get_dashboard_header_name()]))
-            do
-                header[#header + 1] = { text = span_window(line) }
-            end
-
             local cwd = vim.fn.fnamemodify(vim.fn.getcwd(), ":~")
             if vim.fn.strdisplaywidth(cwd) > 40 then
                 cwd = vim.fn.pathshorten(cwd)
             end
 
             local banner = {
-                header,
                 {
                     text = span_window {
                         { "󰉋  ", hl = "SnacksDashboardIcon" },
@@ -103,6 +118,23 @@ return {
             end
             banner[#banner].padding = { 1, 0 }
 
+            -- The art gets the full width and all the height nothing else
+            -- needs: its padding (2), cwd (1), quote and its padding (1).
+            local art_height = dashboard:size().height
+                - body_height(dashboard, body, has_columns)
+                - #quote
+                - 4
+            local header = { align = "center", padding = { 1, 1 } }
+            local lines =
+                art.render(gallery.pieces[get_dashboard_header_name()], {
+                    width = window_width,
+                    height = math.max(0, art_height),
+                })
+            for _, line in ipairs(lines) do
+                header[#header + 1] = { text = span_window(line) }
+            end
+            table.insert(banner, 1, header)
+
             if has_columns then
                 -- art plus its padding (2), cwd (1), quote and its padding (1);
                 -- the spacer's own line counts as one of those
@@ -112,13 +144,49 @@ return {
             return banner
         end
 
+        local dashboard_body = {
+            {
+                icon = " ",
+                title = "Quick Actions",
+                section = "keys",
+                indent = 2,
+                padding = 1,
+            },
+            {
+                pane = 2,
+                icon = get_icon("DefaultFile", 0, true),
+                title = "Recent Files",
+                section = "recent_files",
+                limit = 5,
+                indent = 2,
+                padding = 1,
+            },
+            {
+                pane = 2,
+                icon = get_icon("FolderOpen", 0, true),
+                title = "Projects",
+                section = "projects",
+                limit = 5,
+                indent = 2,
+                padding = 1,
+            },
+            { section = "startup" },
+        }
+
+        --- Resolve the body first: the banner takes the height it leaves over.
+        ---@param dashboard snacks.dashboard.Class
+        local function dashboard_layout(dashboard)
+            local body = dashboard:resolve(dashboard_body)
+            return vim.list_extend(dashboard_banner(dashboard, body), body)
+        end
+
         local function cycle_dashboard_header(dashboard)
             local index = vim.fn.index(
-                gallery.order,
+                dashboard_headers,
                 get_dashboard_header_name()
             ) + 1
             vim.g.snacks_dashboard_header =
-                gallery.order[index % #gallery.order + 1]
+                dashboard_headers[index % #dashboard_headers + 1]
             dashboard:update()
         end
 
@@ -190,34 +258,13 @@ return {
                         },
                     },
                 },
-                sections = {
-                    dashboard_banner,
-                    {
-                        icon = " ",
-                        title = "Quick Actions",
-                        section = "keys",
-                        indent = 2,
-                        padding = 1,
-                    },
-                    {
-                        pane = 2,
-                        icon = get_icon("DefaultFile", 0, true),
-                        title = "Recent Files",
-                        section = "recent_files",
-                        limit = 5,
-                        indent = 2,
-                        padding = 1,
-                    },
-                    {
-                        pane = 2,
-                        icon = get_icon("FolderOpen", 0, true),
-                        title = "Projects",
-                        section = "projects",
-                        limit = 5,
-                        indent = 2,
-                        padding = 1,
-                    },
-                    { section = "startup" },
+                sections = { dashboard_layout },
+            },
+            styles = {
+                dashboard = {
+                    -- AstroNvim turns the fold column on everywhere; here it
+                    -- would push the art off centre and cut off its last column
+                    wo = { foldcolumn = "0" },
                 },
             },
             indent = {
