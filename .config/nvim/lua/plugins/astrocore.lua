@@ -238,12 +238,27 @@ return {
                 },
                 ["<Leader>k"] = {
                     function()
-                        if cheatsheet then return cheatsheet:toggle() end
+                        if cheatsheet then
+                            -- Not `toggle`: it only hides the window, so the
+                            -- old text would come back after an edit.
+                            if cheatsheet:valid() then
+                                return cheatsheet:close()
+                            end
+                            return cheatsheet:show()
+                        end
                         cheatsheet = require("snacks").win {
-                            file = vim.fs.joinpath(
-                                vim.fn.stdpath "config",
-                                "CHEATSHEET.md"
-                            ),
+                            -- A copy, not `file`: that shows the real buffer,
+                            -- which stays locked and keeps the close keys.
+                            text = function()
+                                return vim.fn.readfile(
+                                    vim.fs.joinpath(
+                                        vim.fn.stdpath "config",
+                                        "CHEATSHEET.md"
+                                    )
+                                )
+                            end,
+                            ft = "markdown",
+                            bo = { modifiable = false },
                             title = " Keymap cheat sheet ",
                             border = true,
                             width = 0.9,
