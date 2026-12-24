@@ -89,13 +89,6 @@ local bracket_pairs = {
     },
     { "[i", "]i", "Scope top", "Scope bottom", modes = motion_modes },
     {
-        "[%",
-        "]%",
-        "Previous unmatched group",
-        "Next unmatched group",
-        modes = motion_modes,
-    },
-    {
         "[c",
         "]c",
         "Previous change or Neogit item",

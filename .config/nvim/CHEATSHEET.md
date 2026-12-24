@@ -121,7 +121,7 @@ In visual mode, motions extend the selection. Add counts where supported: `3w` m
 | `f<char>` / `F<char>` | Find a character forward / backward on this line                 |
 | `t<char>` / `T<char>` | Stop just before / after a character forward / backward          |
 | `;` / `,`             | Repeat the last `f`/`F`/`t`/`T` in the same / opposite direction |
-| `%`                   | Jump to the matching delimiter or paired keyword                 |
+| `%`                   | Jump to the matching delimiter                                   |
 
 ### Moving through the buffer
 
@@ -259,11 +259,10 @@ Movement: **N/V/O**. Swapping: **N**.
 
 `2äf` jumps two function starts; `väf` extends a visual selection to the next function start.
 
-### Matching groups and node selection
+### Nodes and sections
 
 | Keys        | Mode  | Action                                         |
 | ----------- | ----- | ---------------------------------------------- |
-| `ö%` / `ä%` | N/V/O | Previous / next unmatched group (Matchit)      |
 | `ön` / `än` | V     | Select previous / next Treesitter node         |
 | `öN` / `äN` | V     | Grow selection to previous / next sibling node |
 | `öö` / `ää` | N/V/O | Previous / next section start in a text buffer |
