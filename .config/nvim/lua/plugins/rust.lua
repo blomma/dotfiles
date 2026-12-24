@@ -51,6 +51,11 @@ return {
             -- root_dir(file_name, default_fn) signature. Drop it so rustaceanvim
             -- uses its own cargo-aware root detection.
             astrolsp_opts.root_dir = nil
+            -- nvim-lspconfig's before_init replaces rustaceanvim's
+            -- `rust-analyzer.runSingle` handler with one that blocks Neovim
+            -- until the program exits. Its only other job is filling in
+            -- initializationOptions, which rustaceanvim does itself.
+            astrolsp_opts.before_init = nil
             local server = {
                 ---@type table | (fun(project_root:string|nil, default_settings: table|nil):table) -- The rust-analyzer settings or a function that creates them.
                 settings = function(project_root, default_settings)
