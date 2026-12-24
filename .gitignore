@@ -35,6 +35,7 @@
 .config/neomutt/private.rc
 .config/aerc/accounts.conf
 .config/maildir-rank-addr/addresses.local
+.config/huginn/addresses.local
 .config/msmtp/config
 .config/offlineimap/config
 .notmuch-config

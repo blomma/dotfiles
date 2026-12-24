@@ -28,3 +28,8 @@ order = ["Inbox", "Sent", "Archive", "Drafts", "Spam", "Trash"]
 [compose]
 from = "Mikael <blomma@artsoftheinsane.com>"
 
+# The addresses suggested in To, Cc and Bcc, ranked as maildir-rank-addr does.
+[address_book]
+# Patterns for my own addresses. The file is not in git, because this repository is public.
+own_file = "~/.config/huginn/addresses.local"
+skip = ['^reply\+[^@]*@mg[0-9]*\.substack\.com$']
