@@ -86,6 +86,37 @@ local boards = {
     },
 }
 
+---@param buf integer
+---@return table? board
+local function find_board(buf)
+    local file = vim.api.nvim_buf_get_name(buf)
+    -- Prefer the specific Halcyon path over the shared Elora suffix.
+    for i = #boards, 1, -1 do
+        if vim.fn.match(file, vim.fn.glob2regpat(boards[i].pattern)) >= 0 then
+            return boards[i]
+        end
+    end
+end
+
+--- Format the keymaps in `buf` with the layout of its own board. qmk.nvim keeps
+--- a single global board, so it is selected again before every format.
+---@param buf integer
+local function format(buf)
+    local board = find_board(buf)
+    if not board then return end
+    local qmk = require "qmk"
+    qmk.setup {
+        name = board.name,
+        auto_format_pattern = board.pattern,
+        comment_preview = { keymap_overrides = key_labels },
+        layout = board.layout,
+    }
+    -- qmk.setup adds a save hook that uses whichever board is selected at the
+    -- time. The hook below replaces it.
+    vim.api.nvim_clear_autocmds { group = "QMK" }
+    qmk.format(buf)
+end
+
 ---@type LazySpec
 return {
     "codethread/qmk.nvim",
@@ -93,45 +124,27 @@ return {
     init = function()
         local group = vim.api.nvim_create_augroup("MyQMK", {})
 
-        vim.api.nvim_create_autocmd("BufEnter", {
-            desc = "Configure and format the QMK board for keymap.c files",
+        vim.api.nvim_create_autocmd("BufWritePre", {
+            desc = "Format QMK keymaps",
+            group = group,
+            pattern = "*keymap.c",
+            callback = function(args) format(args.buf) end,
+        })
+
+        vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
+            desc = "Add :QMKFormat to QMK keymaps",
             group = group,
             pattern = "*keymap.c",
             callback = function(args)
-                local buf = args.buf
-                local file = vim.api.nvim_buf_get_name(buf)
-
-                -- Prefer the specific Halcyon path over the shared Elora
-                -- suffix.
-                for i = #boards, 1, -1 do
-                    local board = boards[i]
-                    if
-                        vim.fn.match(file, vim.fn.glob2regpat(board.pattern))
-                        >= 0
-                    then
-                        local qmk = require "qmk"
-                        qmk.setup {
-                            name = board.name,
-                            auto_format_pattern = board.pattern,
-                            comment_preview = { keymap_overrides = key_labels },
-                            layout = board.layout,
-                        }
-                        -- qmk.setup creates a save hook using its global board
-                        -- options. Handle saves here so :wall also selects each
-                        -- buffer's board.
-                        vim.api.nvim_clear_autocmds {
-                            group = "QMK",
-                            event = "BufWritePre",
-                            buf = buf,
-                        }
-                        vim.api.nvim_create_autocmd("BufWritePre", {
-                            group = group,
-                            buf = buf,
-                            callback = function() qmk.format(buf) end,
-                        })
-                        return
-                    end
-                end
+                if not find_board(args.buf) then return end
+                -- Buffer-local, so it wins over the global command from
+                -- qmk.setup, which doesn't select the buffer's board.
+                vim.api.nvim_buf_create_user_command(
+                    args.buf,
+                    "QMKFormat",
+                    function() format(args.buf) end,
+                    { desc = "Format all keymaps in buffer" }
+                )
             end,
         })
     end,

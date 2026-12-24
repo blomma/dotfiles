@@ -7,17 +7,10 @@
 -- osx-arm64 netcoredbg) and the test host ship inside the EasyDotnet dotnet
 -- tool (`dotnet tool install -g EasyDotnet`), so none of it comes from Mason.
 --
--- Formatting: Roslyn formats according to `.editorconfig`. Projects that opt
--- into CSharpier (a `.csharpierrc*` file, or CSharpier in a dotnet tool
--- manifest) are formatted by CSharpier instead, preferring the version the
--- manifest pins over the global tool.
+-- Formatting: C# is always formatted by CSharpier, never by Roslyn. The version
+-- a dotnet tool manifest pins is preferred over the global tool. Razor files,
+-- which CSharpier cannot format, are left to Roslyn.
 
-local csharpier_config_files = {
-    ".csharpierrc",
-    ".csharpierrc.json",
-    ".csharpierrc.yaml",
-    ".csharpierrc.yml",
-}
 local tool_manifests = { ".config/dotnet-tools.json", "dotnet-tools.json" }
 
 ---@param path string
@@ -31,38 +24,28 @@ local function read_json(path)
     return ok and type(decoded) == "table" and decoded or nil
 end
 
---- How CSharpier applies to files in `dir`: "local" when a dotnet tool
---- manifest pins it, "global" when only a CSharpier config file opts in, and
---- nil when the project does not use CSharpier. Manifests are resolved the way
---- `dotnet tool` does: upwards from `dir`, stopping at one marked `isRoot`.
+--- Whether a dotnet tool manifest pins CSharpier for files in `dir`. Manifests
+--- are resolved the way `dotnet tool` does: upwards from `dir`, stopping at one
+--- marked `isRoot`.
 ---@param dir string
----@return "local"|"global"|nil
-local function csharpier_mode(dir)
-    local mode
+---@return boolean
+local function csharpier_pinned(dir)
     ---@type string?
     local current = dir
     while current do
-        if not mode then
-            for _, name in ipairs(csharpier_config_files) do
-                if vim.uv.fs_stat(vim.fs.joinpath(current, name)) then
-                    mode = "global"
-                    break
-                end
-            end
-        end
         for _, name in ipairs(tool_manifests) do
             local manifest = read_json(vim.fs.joinpath(current, name))
             if manifest then
                 if vim.tbl_get(manifest, "tools", "csharpier") then
-                    return "local"
+                    return true
                 end
-                if manifest.isRoot then return mode end
+                if manifest.isRoot then return false end
             end
         end
         local parent = vim.fs.dirname(current)
         current = parent ~= current and parent or nil
     end
-    return mode
+    return false
 end
 
 ---@param bufnr integer
@@ -291,15 +274,15 @@ return {
                 },
             })
 
-            -- Defer to CSharpier (via none-ls) in projects that use it.
-            -- easy-dotnet runs one Roslyn client per solution root, so the
-            -- decision is made per client.
+            -- CSharpier (via none-ls) formats C#, so only let Roslyn format
+            -- Razor. The filter isn't told which buffer is being formatted,
+            -- but it is always the current one, also during `:wall`.
             opts.formatting = opts.formatting or {}
             local filter = opts.formatting.filter
             opts.formatting.filter = function(client)
                 if filter and not filter(client) then return false end
-                if client.name == "easy_dotnet" and client.root_dir then
-                    return csharpier_mode(client.root_dir) == nil
+                if client.name == "easy_dotnet" then
+                    return vim.bo.filetype == "razor"
                 end
                 return true
             end
@@ -313,17 +296,15 @@ return {
             opts.sources =
                 require("astrocore").list_insert_unique(opts.sources, {
                     null_ls.builtins.formatting.csharpier.with {
-                        runtime_condition = function(params)
-                            return csharpier_mode(buf_dir(params.bufnr)) ~= nil
-                        end,
                         dynamic_command = function(params, done)
-                            local mode = csharpier_mode(buf_dir(params.bufnr))
-                            if mode == "local" then return done "dotnet" end
+                            if csharpier_pinned(buf_dir(params.bufnr)) then
+                                return done "dotnet"
+                            end
                             if vim.fn.executable "csharpier" == 1 then
                                 return done "csharpier"
                             end
                             vim.notify_once(
-                                "Project uses CSharpier but it is not installed: "
+                                "CSharpier is not installed: "
                                     .. "dotnet tool install -g csharpier",
                                 vim.log.levels.WARN
                             )

@@ -22,20 +22,11 @@ local FLEX_GIT = 15
 local FLEX_POSITION = 20
 local FLEX_LSP = 10
 
---- Cache for hlgroup attributes to reduce repeated calls
-local hl_cache = {}
-
 ---@param group string
 ---@param attribute "fg"|"bg"
 ---@param fallback string
 ---@return string
 local function hl_color(group, attribute, fallback)
-    local cache_key = group .. "|" .. attribute
-
-    -- Try cache first
-    local cached = hl_cache[cache_key]
-    if cached ~= nil then return cached end
-
     -- Fetch from astroui with nil-safe fallback
     local hl = require("astroui").get_hlgroup(group)
     local color = hl and hl[attribute]
@@ -45,9 +36,6 @@ local function hl_color(group, attribute, fallback)
     elseif color == "NONE" or color == nil then
         color = fallback or "#000000"
     end
-
-    -- Cache the result
-    hl_cache[cache_key] = color
     return color
 end
 

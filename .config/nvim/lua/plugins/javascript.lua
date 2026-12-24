@@ -57,7 +57,7 @@ return {
                 opts.formatting.disabled =
                     require("astrocore").list_insert_unique(
                         disabled,
-                        { "eslint", "jsonls", "vtsls" }
+                        { "eslint", "html", "jsonls", "vtsls" }
                     )
             end
 
