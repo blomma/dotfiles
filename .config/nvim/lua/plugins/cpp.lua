@@ -7,6 +7,19 @@ return {
         "AstroNvim/astrolsp",
         optional = true,
         opts = function(_, opts)
+            opts.formatting = opts.formatting or {}
+            -- clang-format (none-ls) formats what clangd handles, so the result
+            -- doesn't depend on the version built into clangd. `disabled` may
+            -- be `true` (every formatter off): then there is no list to extend.
+            local disabled = opts.formatting.disabled
+            if disabled ~= true then
+                opts.formatting.disabled =
+                    require("astrocore").list_insert_unique(
+                        disabled,
+                        { "clangd" }
+                    )
+            end
+
             opts.config = vim.tbl_deep_extend("keep", opts.config, {
                 clangd = {
                     capabilities = {
@@ -146,10 +159,28 @@ return {
         opts = {},
     },
     {
+        "jay-babu/mason-null-ls.nvim",
+        optional = true,
+        opts = function(_, opts)
+            if not opts.handlers then opts.handlers = {} end
+
+            -- Registered automatically once Mason has clang-format installed.
+            -- The builtin leaves out Objective-C, and claims C#, which only
+            -- CSharpier may format.
+            opts.handlers.clang_format = function()
+                local null_ls = require "null-ls"
+                null_ls.register(null_ls.builtins.formatting.clang_format.with {
+                    extra_filetypes = { "objc", "objcpp" },
+                    disabled_filetypes = { "cs" },
+                })
+            end
+        end,
+    },
+    {
         "WhoIsSethDaniel/mason-tool-installer.nvim",
         optional = true,
         opts = function(_, opts)
-            local tools = { "codelldb" }
+            local tools = { "clang-format", "codelldb" }
             if not is_linux_arm then table.insert(tools, "clangd") end
             opts.ensure_installed = require("astrocore").list_insert_unique(
                 opts.ensure_installed,
